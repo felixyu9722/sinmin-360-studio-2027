@@ -37,6 +37,22 @@
       --shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
       --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.32);
     }
+    [data-theme="pastel"] {
+      --bg-center: #fff7fb;
+      --bg-edge: #e9e4ff;
+      --surface: rgba(255, 255, 255, 0.86);
+      --surface-solid: #ffffff;
+      --border: rgba(109, 40, 217, 0.14);
+      --border-strong: rgba(109, 40, 217, 0.28);
+      --text: #2e1065;
+      --muted: #6d28d9;
+      --accent: #ec4899;
+      --accent-soft: rgba(236, 72, 153, 0.12);
+      --accent-hover: #db2777;
+      --ring: rgba(168, 85, 247, 0.32);
+      --shadow: 0 14px 36px rgba(109, 40, 217, 0.12);
+      --shadow-sm: 0 4px 14px rgba(109, 40, 217, 0.08);
+    }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -360,7 +376,7 @@
     <div class="topbar-right">
       <button class="chip-btn primary" id="btn-open-modal">＋ 导入我的作品</button>
       <button class="chip-btn" id="btn-export-html" title="打包成可离线打开的单文件 HTML 交作业">📦 导出单文件 HTML</button>
-      <button class="chip-btn icon-only" id="btn-theme" title="切换浅色/暗黑展厅">🌙</button>
+      <button class="chip-btn" id="btn-theme" title="切换展厅风格（极简美术馆 / 暗黑赛博 / 奶油潮玩）">🏛️ 美术馆</button>
     </div>
   </header>
 
@@ -417,6 +433,7 @@
   <div class="bottom-center">
     <button class="ctl-btn play-active" id="btn-play">▶ <span class="lbl-hide">自动旋转</span></button>
     <button class="ctl-btn" id="btn-speed" title="切换旋转速度">1×</button>
+    <button class="ctl-btn play-active" id="btn-smooth" title="开启相邻帧柔和过渡，让 9 格/12 格转起来更丝滑">🌊 <span class="lbl-hide">丝滑</span></button>
     <span class="ctl-sep"></span>
     <button class="ctl-btn" id="btn-closeup">🔍 <span class="lbl-hide">特写</span></button>
     <button class="ctl-btn" id="btn-back">🔄 <span class="lbl-hide">背面</span></button>
@@ -462,7 +479,7 @@
       <!-- TAB 1: GRID SLICER -->
       <div class="tab-pane active" id="pane-grid">
         <div class="tip-box">
-          <strong>玩法：</strong>用 <b>Gemini</b> 生成一张「3×3 或 4×2 的纯白底 360° 环绕设定图」，上传到这里，网页会自动按行列切分成独立角度帧！
+          <strong>推荐 4×3（12 格）：</strong>用 <b>Gemini</b> 生成「4 列 × 3 行（每格 30°）、纯白底或纯绿幕」的 360° 环绕设定图，上传后自动切帧＋一键透明去背！
         </div>
         <div class="dropzone" id="dz-grid">
           <strong>点击选择或拖入 1 张网格大图（PNG / JPG / WebP）</strong>
@@ -474,8 +491,8 @@
             <label>网格列数（横排几格）</label>
             <select id="grid-cols">
               <option value="2">2 列</option>
-              <option value="3" selected>3 列（适合 3×3）</option>
-              <option value="4">4 列（适合 4×2 / 4×3）</option>
+              <option value="3">3 列（适合 3×3）</option>
+              <option value="4" selected>4 列（推荐 4×3 / 4×2）</option>
               <option value="5">5 列</option>
               <option value="6">6 列</option>
             </select>
@@ -485,12 +502,12 @@
             <select id="grid-rows">
               <option value="1">1 行</option>
               <option value="2">2 行（适合 4×2）</option>
-              <option value="3" selected>3 行（适合 3×3）</option>
+              <option value="3" selected>3 行（推荐 4×3 / 3×3）</option>
               <option value="4">4 行</option>
             </select>
           </div>
           <div class="field">
-            <label>每格边缘微裁切（去掉格线白边）</label>
+            <label>每格边缘微裁切（去掉格线）</label>
             <select id="grid-trim">
               <option value="0">0%（不裁切）</option>
               <option value="0.03" selected>3%（推荐）</option>
@@ -502,6 +519,22 @@
             <select id="grid-reverse">
               <option value="0" selected>正向（从左到右、从上到下）</option>
               <option value="1">反向翻转</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>✨ 一键智能去背（背景变透明）</label>
+            <select id="grid-key">
+              <option value="none">关闭（保留原图背景）</option>
+              <option value="white" selected>自动去纯白底（边缘漫水保护白衣）</option>
+              <option value="green">自动去绿幕（#00FF00 · 白色角色推荐）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>去背容差（边缘不够干净可调高）</label>
+            <select id="grid-tol">
+              <option value="26">轻度（保留最多细节）</option>
+              <option value="44" selected>标准（推荐）</option>
+              <option value="68">强力（去除轻微灰边/反光）</option>
             </select>
           </div>
         </div>
@@ -517,12 +550,22 @@
           <span id="multi-file-name">尚未选择文件</span>
           <input type="file" id="file-multi" accept="image/*" multiple hidden />
         </div>
-        <div class="field">
-          <label>旋转方向</label>
-          <select id="multi-reverse">
-            <option value="0" selected>按文件名自然排序（1, 2, 3...）</option>
-            <option value="1">倒序旋转</option>
-          </select>
+        <div class="form-grid">
+          <div class="field">
+            <label>旋转方向</label>
+            <select id="multi-reverse">
+              <option value="0" selected>按文件名自然排序（1, 2, 3...）</option>
+              <option value="1">倒序旋转</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>✨ 一键智能去背（背景变透明）</label>
+            <select id="multi-key">
+              <option value="none" selected>关闭（实拍照片默认关闭）</option>
+              <option value="white">自动去纯白底（纯白棚拍/AI单图）</option>
+              <option value="green">自动去绿幕（#00FF00）</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -559,6 +602,13 @@
       videoDuration: 8,
       progress: 0,  // 0 .. 1
       playing: true,
+      smoothBlend: true,
+      themeIdx: 0,
+      themes: [
+        { id: 'light', label: '🏛️ 美术馆' },
+        { id: 'dark', label: '🌌 赛博暗黑' },
+        { id: 'pastel', label: '🧸 奶油潮玩' }
+      ],
       speedIdx: 0,
       speeds: [1, 0.5, 0.25],
       zoom: 1,
@@ -594,6 +644,7 @@
     const zoomValEl = $('zoom-val');
     const btnPlay = $('btn-play');
     const btnSpeed = $('btn-speed');
+    const btnSmooth = $('btn-smooth');
     const modeBadge = $('mode-badge');
 
     function showToast(msg) {
@@ -927,8 +978,12 @@
         videoEl.style.display = 'none';
         canvas.style.display = 'block';
         const total = state.frames.length || 1;
-        const idx = Math.floor(p * total) % total;
+        const exact = p * total;
+        const idx = Math.floor(exact) % total;
+        const nextIdx = (idx + 1) % total;
+        const frac = exact - Math.floor(exact);
         const src = state.frames[idx];
+        const nextSrc = state.frames[nextIdx];
         if (src) {
           const sw = src.naturalWidth || src.width;
           const sh = src.naturalHeight || src.height;
@@ -936,7 +991,16 @@
             canvas.width = sw; canvas.height = sh;
           }
           ctx.clearRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
+          if (state.smoothBlend && total > 1 && total <= 24 && frac > 0.01 && nextSrc) {
+            ctx.globalAlpha = 1 - frac;
+            ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
+            ctx.globalAlpha = frac;
+            ctx.drawImage(nextSrc, 0, 0, canvas.width, canvas.height);
+            ctx.globalAlpha = 1;
+          } else {
+            ctx.globalAlpha = 1;
+            ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
+          }
         }
         angleFrameEl.textContent = `${viewName} · ${idx + 1} / ${total}`;
       }
@@ -1028,6 +1092,13 @@
       btnSpeed.textContent = `${state.speeds[state.speedIdx]}×`;
     });
 
+    btnSmooth.addEventListener('click', () => {
+      state.smoothBlend = !state.smoothBlend;
+      btnSmooth.classList.toggle('play-active', state.smoothBlend);
+      renderCurrentFrame();
+      showToast(state.smoothBlend ? '🌊 已开启丝滑帧间过渡（9/12 格更顺滑）' : '已切换为原帧精准显示');
+    });
+
     $('btn-closeup').addEventListener('click', () => {
       state.playing = false; updatePlayBtn();
       state.progress = 0;
@@ -1058,9 +1129,10 @@
     });
 
     $('btn-theme').addEventListener('click', () => {
-      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-      document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
-      $('btn-theme').textContent = isDark ? '🌙' : '☀️';
+      state.themeIdx = (state.themeIdx + 1) % state.themes.length;
+      const t = state.themes[state.themeIdx];
+      document.documentElement.setAttribute('data-theme', t.id);
+      $('btn-theme').textContent = t.label;
     });
 
     window.addEventListener('keydown', e => {
@@ -1142,10 +1214,84 @@
       });
     }
 
+    // ==================== SMART BACKGROUND REMOVAL (EDGE FLOOD-FILL / CHROMA GREEN) ====================
+    function removeBackgroundOnCanvas(fc, keyMode, tol = 44) {
+      if (keyMode === 'none') return;
+      const g = fc.getContext('2d');
+      const w = fc.width, h = fc.height;
+      const imgData = g.getImageData(0, 0, w, h);
+      const d = imgData.data;
+
+      if (keyMode === 'white') {
+        // Edge-connected flood fill so white clothes / white cat fur inside the character stay intact!
+        const visited = new Uint8Array(w * h);
+        const queue = new Int32Array(w * h);
+        let head = 0, tail = 0;
+
+        const isNearWhite = idx => {
+          const r = d[idx], gr = d[idx + 1], b = d[idx + 2];
+          const maxC = Math.max(r, gr, b), minC = Math.min(r, gr, b);
+          return (255 - minC) <= tol && (maxC - minC) <= tol * 0.7;
+        };
+
+        const pushIfBg = (x, y) => {
+          const p = y * w + x;
+          if (visited[p]) return;
+          if (isNearWhite(p * 4)) {
+            visited[p] = 1;
+            queue[tail++] = p;
+          }
+        };
+
+        for (let x = 0; x < w; x++) { pushIfBg(x, 0); pushIfBg(x, h - 1); }
+        for (let y = 0; y < h; y++) { pushIfBg(0, y); pushIfBg(w - 1, y); }
+
+        while (head < tail) {
+          const p = queue[head++];
+          d[p * 4 + 3] = 0;
+          const x = p % w, y = (p - x) / w;
+          if (x > 0) pushIfBg(x - 1, y);
+          if (x < w - 1) pushIfBg(x + 1, y);
+          if (y > 0) pushIfBg(x, y - 1);
+          if (y < h - 1) pushIfBg(x, y + 1);
+        }
+
+        // Soften 1px fringe adjacent to removed background
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            const p = y * w + x;
+            if (visited[p]) continue;
+            if (visited[p - 1] || visited[p + 1] || visited[p - w] || visited[p + w]) {
+              const i = p * 4;
+              const lum = (d[i] + d[i + 1] + d[i + 2]) / 3;
+              if (lum > 255 - tol * 1.45) {
+                d[i + 3] = Math.round(d[i + 3] * 0.45);
+              }
+            }
+          }
+        }
+      } else if (keyMode === 'green') {
+        // Chroma Key Green (#00FF00) removal with green-spill suppression
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], gr = d[i + 1], b = d[i + 2];
+          const rbMax = Math.max(r, b);
+          const greenDiff = gr - rbMax;
+          if (gr > 90 && greenDiff > Math.max(18, 66 - tol * 0.65)) {
+            d[i + 3] = 0;
+          } else if (gr > 80 && greenDiff > Math.max(8, 42 - tol * 0.55)) {
+            const ratio = (greenDiff - Math.max(8, 42 - tol * 0.55)) / 24;
+            d[i + 3] = Math.max(0, Math.round(255 * (1 - ratio)));
+            d[i + 1] = Math.min(gr, rbMax); // Despill green edge
+          }
+        }
+      }
+      g.putImageData(imgData, 0, 0);
+    }
+
     $('btn-apply').addEventListener('click', async () => {
       updateMetadataDisplay();
       const status = $('modal-status');
-      status.textContent = '正在处理素材...';
+      status.textContent = '正在切帧与智能去背...';
 
       try {
         if (state.activeTab === 'grid') {
@@ -1155,6 +1301,8 @@
           const rows = parseInt($('grid-rows').value, 10);
           const trim = parseFloat($('grid-trim').value);
           const rev = $('grid-reverse').value === '1';
+          const keyMode = $('grid-key').value;
+          const tol = parseInt($('grid-tol').value, 10);
 
           const cellW = img.naturalWidth / cols;
           const cellH = img.naturalHeight / rows;
@@ -1173,22 +1321,24 @@
                 c * cellW + cutX, r * cellH + cutY, cellW - cutX * 2, cellH - cutY * 2,
                 0, 0, outW, outH
               );
+              removeBackgroundOnCanvas(fc, keyMode, tol);
               sliced.push(fc);
             }
           }
           if (rev) sliced.reverse();
           state.mode = 'frames';
           state.frames = sliced;
-          state.frameDataUrls = sliced.map(c => c.toDataURL('image/webp', 0.86));
+          state.frameDataUrls = sliced.map(c => c.toDataURL('image/webp', 0.88));
           state.progress = 0;
-          modeBadge.textContent = `网格切帧 · ${sliced.length} 帧`;
+          modeBadge.textContent = `网格 ${cols}×${rows} · ${sliced.length} 帧${keyMode !== 'none' ? ' · 透明' : ''}`;
           modalMask.classList.remove('open');
           renderCurrentFrame();
-          showToast(`✅ 成功切出 ${sliced.length} 个角度帧！拖动试试看`);
+          showToast(`✅ 成功切出 ${sliced.length} 帧${keyMode !== 'none' ? '并完成智能去背' : ''}！`);
 
         } else if (state.activeTab === 'multi') {
           if (state.pendingMultiFiles.length < 2) { status.textContent = '请至少选择 2 张照片！'; return; }
           const rev = $('multi-reverse').value === '1';
+          const keyMode = $('multi-key').value;
           const list = rev ? [...state.pendingMultiFiles].reverse() : [...state.pendingMultiFiles];
           const imgs = await Promise.all(list.map(loadImageFromFile));
           const canvases = imgs.map(img => {
@@ -1198,13 +1348,14 @@
             fc.width = Math.round(img.naturalWidth * scale);
             fc.height = Math.round(img.naturalHeight * scale);
             fc.getContext('2d').drawImage(img, 0, 0, fc.width, fc.height);
+            removeBackgroundOnCanvas(fc, keyMode, 44);
             return fc;
           });
           state.mode = 'frames';
           state.frames = canvases;
-          state.frameDataUrls = canvases.map(c => c.toDataURL('image/webp', 0.85));
+          state.frameDataUrls = canvases.map(c => c.toDataURL('image/webp', 0.86));
           state.progress = 0;
-          modeBadge.textContent = `多图序列 · ${canvases.length} 帧`;
+          modeBadge.textContent = `多图序列 · ${canvases.length} 帧${keyMode !== 'none' ? ' · 透明' : ''}`;
           modalMask.classList.remove('open');
           renderCurrentFrame();
           showToast(`✅ 已加载 ${canvases.length} 张角度照片！`);
