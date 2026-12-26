@@ -433,7 +433,7 @@
   <div class="bottom-center">
     <button class="ctl-btn play-active" id="btn-play">▶ <span class="lbl-hide">自动旋转</span></button>
     <button class="ctl-btn" id="btn-speed" title="切换旋转速度">1×</button>
-    <button class="ctl-btn play-active" id="btn-smooth" title="开启相邻帧柔和过渡，让 9 格/12 格转起来更丝滑">🌊 <span class="lbl-hide">丝滑</span></button>
+    <button class="ctl-btn" id="btn-smooth" title="可选：在相邻帧之间开启半透明淡入淡出过渡（默认关闭以保持清晰无重影）">🫧 <span class="lbl-hide">淡化过渡</span></button>
     <span class="ctl-sep"></span>
     <button class="ctl-btn" id="btn-closeup">🔍 <span class="lbl-hide">特写</span></button>
     <button class="ctl-btn" id="btn-back">🔄 <span class="lbl-hide">背面</span></button>
@@ -602,7 +602,7 @@
       videoDuration: 8,
       progress: 0,  // 0 .. 1
       playing: true,
-      smoothBlend: true,
+      smoothBlend: false,
       themeIdx: 0,
       themes: [
         { id: 'light', label: '🏛️ 美术馆' },
@@ -1096,7 +1096,7 @@
       state.smoothBlend = !state.smoothBlend;
       btnSmooth.classList.toggle('play-active', state.smoothBlend);
       renderCurrentFrame();
-      showToast(state.smoothBlend ? '🌊 已开启丝滑帧间过渡（9/12 格更顺滑）' : '已切换为原帧精准显示');
+      showToast(state.smoothBlend ? '🫧 已开启帧间淡化叠影过渡' : '✅ 已切换为清晰逐帧（无重影）');
     });
 
     $('btn-closeup').addEventListener('click', () => {
