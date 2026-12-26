@@ -618,12 +618,30 @@
       <!-- TAB 3: VIDEO ORBIT -->
       <div class="tab-pane" id="pane-video">
         <div class="tip-box">
-          <strong>玩法（复刻 Ivory-360 原理）：</strong>用 AI 图生视频（可灵 Kling / 海螺 / Flow）生成一段 5 秒「360° 环绕拍摄」MP4 视频，上传后拖动鼠标即可精准控制每一帧旋转！
+          <strong>玩法（复刻 Ivory-360 原理）：</strong>用 AI 图生视频（可灵 Kling / 海螺 / Flow）上传<strong>1 张正面单图</strong>（不要传网格图）生成 5 秒「360° 环绕拍摄」MP4，上传后拖动鼠标精准控制每一帧！
         </div>
         <div class="dropzone" id="dz-video">
           <strong>点击选择或拖入 1 段 360° 环绕视频（MP4 / WebM）</strong>
           <span id="video-file-name">尚未选择文件</span>
           <input type="file" id="file-video" accept="video/mp4,video/webm,video/quicktime" hidden />
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label>✨ 视频实时去背（背景变透明）</label>
+            <select id="video-key">
+              <option value="none" selected>关闭（保留原视频背景）</option>
+              <option value="green">实时去绿幕（#00FF00 · 白色角色推荐）</option>
+              <option value="white">实时去纯白底（#FFFFFF 棚拍推荐）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>视频去背容差</label>
+            <select id="video-tol">
+              <option value="32">轻度</option>
+              <option value="48" selected>标准（推荐）</option>
+              <option value="72">强力</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -646,6 +664,8 @@
       videoUrl: null,
       videoFile: null,
       videoDuration: 8,
+      videoKey: 'none',
+      videoTol: 48,
       progress: 0,  // 0 .. 1
       playing: true,
       smoothBlend: false,
@@ -1012,12 +1032,16 @@
       const viewName = deg < 45 || deg >= 315 ? '正面' : deg < 135 ? '右侧' : deg < 225 ? '背面' : '左侧';
 
       if (state.mode === 'video') {
-        canvas.style.display = 'none';
-        videoEl.style.display = 'block';
+        const useCanvasKey = state.videoKey !== 'none';
+        canvas.style.display = useCanvasKey ? 'block' : 'none';
+        videoEl.style.display = useCanvasKey ? 'none' : 'block';
         const dur = state.videoDuration || videoEl.duration || 8;
         const targetTime = p * dur;
         if (Number.isFinite(targetTime) && Math.abs(videoEl.currentTime - targetTime) > 0.008) {
           try { videoEl.currentTime = targetTime; } catch (e) {}
+        }
+        if (useCanvasKey && videoEl.readyState >= 2) {
+          drawKeyedVideoFrame();
         }
         const totalEst = Math.max(1, Math.round(dur * 30));
         const curEst = Math.min(totalEst, Math.floor(p * totalEst) + 1);
@@ -1327,6 +1351,23 @@
       });
     }
 
+    function drawKeyedVideoFrame() {
+      const vw = videoEl.videoWidth, vh = videoEl.videoHeight;
+      if (!vw || !vh) return;
+      const scale = Math.min(1, 560 / Math.max(vw, vh));
+      const tw = Math.round(vw * scale), th = Math.round(vh * scale);
+      if (canvas.width !== tw || canvas.height !== th) {
+        canvas.width = tw; canvas.height = th;
+      }
+      ctx.clearRect(0, 0, tw, th);
+      ctx.drawImage(videoEl, 0, 0, tw, th);
+      removeBackgroundOnCanvas(canvas, state.videoKey, state.videoTol);
+    }
+
+    videoEl.addEventListener('seeked', () => {
+      if (state.mode === 'video' && state.videoKey !== 'none') drawKeyedVideoFrame();
+    });
+
     // ==================== SMART BACKGROUND REMOVAL (EDGE FLOOD-FILL / CHROMA GREEN) ====================
     function removeBackgroundOnCanvas(fc, keyMode, tol = 44) {
       if (keyMode === 'none') return;
@@ -1488,12 +1529,14 @@
             videoEl.onerror = reject;
           });
           state.videoDuration = videoEl.duration || 5;
+          state.videoKey = $('video-key').value;
+          state.videoTol = parseInt($('video-tol').value, 10);
           state.mode = 'video';
           state.progress = 0;
-          modeBadge.textContent = `环绕视频 · ${state.videoDuration.toFixed(1)}s`;
+          modeBadge.textContent = `环绕视频 · ${state.videoDuration.toFixed(1)}s${state.videoKey !== 'none' ? ' · 透明' : ''}`;
           modalMask.classList.remove('open');
           renderCurrentFrame();
-          showToast('✅ 360° 环绕视频已就绪！左右拖动丝滑旋转');
+          showToast(`✅ 360° 环绕视频已就绪${state.videoKey !== 'none' ? '（已开启实时去背）' : ''}！`);
         }
         status.textContent = '';
       } catch (err) {
