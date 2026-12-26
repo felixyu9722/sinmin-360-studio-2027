@@ -528,7 +528,7 @@
       <!-- TAB 1: GRID SLICER -->
       <div class="tab-pane active" id="pane-grid">
         <div class="tip-box">
-          <strong>推荐 4×3（12 格顺滑版）：</strong>用 <b>Gemini</b> 生成「4 列 × 3 行（每格 30°）、纯白底」设定图。若 AI 偶尔画重 1～2 格，上传后可在下方<strong>点击直接剔除重复帧</strong>！
+          <strong>支持 4×3（12 格）与 6×4（24 格专业丝滑版 ⭐）：</strong>用 <b>Gemini</b> 生成纯白底环绕设定图，上传后自动切帧＋去背；若有重复帧，可在下方<strong>点击直接剔除</strong>！
         </div>
         <div class="dropzone" id="dz-grid">
           <strong>点击选择或拖入 1 张网格大图（PNG / JPG / WebP）</strong>
@@ -541,9 +541,9 @@
             <select id="grid-cols">
               <option value="2">2 列</option>
               <option value="3">3 列（适合 3×3）</option>
-              <option value="4" selected>4 列（推荐 4×2 / 4×3）</option>
+              <option value="4" selected>4 列（适合 4×3 · 12格 / 4×2）</option>
               <option value="5">5 列</option>
-              <option value="6">6 列</option>
+              <option value="6">6 列（⭐ 适合 6×4 · 24格专业丝滑）</option>
             </select>
           </div>
           <div class="field">
@@ -551,8 +551,8 @@
             <select id="grid-rows">
               <option value="1">1 行</option>
               <option value="2">2 行（适合 4×2 · 8格）</option>
-              <option value="3" selected>3 行（推荐 4×3 · 12格顺滑）</option>
-              <option value="4">4 行</option>
+              <option value="3" selected>3 行（适合 4×3 · 12格）</option>
+              <option value="4">4 行（⭐ 适合 6×4 · 24格专业丝滑）</option>
             </select>
           </div>
           <div class="field">
