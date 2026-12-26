@@ -418,7 +418,7 @@
         <span class="brand-sep"></span>
         <span class="brand-sub">新民独中 360° 创意展台</span>
       </div>
-      <span class="badge-info" id="mode-badge">示范模式 · 36 帧</span>
+      <span class="badge-info" id="mode-badge">示范模式 · 24 帧</span>
     </div>
     <div class="topbar-right">
       <button class="chip-btn primary" id="btn-open-modal">＋ 导入我的作品</button>
@@ -480,7 +480,7 @@
   <!-- BOTTOM CONTROL PILL -->
   <div class="bottom-center">
     <button class="ctl-btn play-active" id="btn-play">▶ <span class="lbl-hide">自动旋转</span></button>
-    <button class="ctl-btn" id="btn-speed" title="切换旋转速度">1×</button>
+    <button class="ctl-btn" id="btn-speed" title="切换旋转速度">2×</button>
     <button class="ctl-btn" id="btn-smooth" title="可选：在相邻帧之间开启半透明淡入淡出过渡（默认关闭以保持清晰无重影）">🫧 <span class="lbl-hide">淡化过渡</span></button>
     <span class="ctl-sep"></span>
     <button class="ctl-btn" id="btn-closeup">🔍 <span class="lbl-hide">特写</span></button>
@@ -720,7 +720,7 @@
         { id: 'pastel', label: '🧸 奶油潮玩' }
       ],
       speedIdx: 0,
-      speeds: [1, 0.5, 0.25],
+      speeds: [2, 1, 0.5, 0.25],
       zoom: 1,
       panX: 0,
       panY: 0,
@@ -1663,18 +1663,12 @@
     });
 
     $('btn-restore-demo').addEventListener('click', () => {
-      state.mode = 'demo';
-      state.frames = buildDemoFrames();
-      state.frameDataUrls = state.frames.map(c => c.toDataURL('image/webp', 0.86));
       $('inp-title').value = 'Chief Cat';
       $('inp-sub').value = '首席监工 · 2027 极客奶牛猫手办';
       $('inp-author').value = 'YU SIR · 电脑资讯社示范';
       updateMetadataDisplay();
-      state.progress = 0;
-      modeBadge.textContent = '示范模式 · 36 帧';
       modalMask.classList.remove('open');
-      renderCurrentFrame();
-      showToast('🐾 已恢复首席监工奶牛猫示范展台');
+      loadDefaultCatDemo(true);
     });
 
     // ==================== EXPORT STANDALONE SINGLE-FILE HTML ====================
@@ -1781,11 +1775,53 @@ draw();
 <\/script></body></html>`;
     }
 
-    // ==================== BOOT ====================
-    state.frames = buildDemoFrames();
-    state.frameDataUrls = state.frames.map(c => c.toDataURL('image/webp', 0.86));
+    // ==================== BOOT (24-FRAME REAL CHIEF CAT DEMO) ====================
+    function loadDefaultCatDemo(notify = false) {
+      const demoImg = new Image();
+      demoImg.crossOrigin = 'anonymous';
+      demoImg.onload = () => {
+        const cols = 6, rows = 4, trim = 0.015;
+        const cellW = demoImg.naturalWidth / cols;
+        const cellH = demoImg.naturalHeight / rows;
+        const cutX = cellW * trim;
+        const cutY = cellH * trim;
+        const outW = Math.min(540, Math.round(cellW - cutX * 2));
+        const outH = Math.round(outW * ((cellH - cutY * 2) / (cellW - cutX * 2)));
+
+        const sliced = [];
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const fc = document.createElement('canvas');
+            fc.width = outW; fc.height = outH;
+            fc.getContext('2d').drawImage(
+              demoImg,
+              c * cellW + cutX, r * cellH + cutY, cellW - cutX * 2, cellH - cutY * 2,
+              0, 0, outW, outH
+            );
+            removeBackgroundOnCanvas(fc, 'white', 38);
+            sliced.push(fc);
+          }
+        }
+        state.mode = 'demo';
+        state.frames = sliced;
+        state.frameDataUrls = sliced.map(c => c.toDataURL('image/webp', 0.88));
+        state.progress = 0;
+        modeBadge.textContent = '示范模式 · 24 帧 · 透明';
+        renderCurrentFrame();
+        if (notify) showToast('🐾 已恢复 24 帧首席监工奶牛猫示范展台');
+      };
+      demoImg.onerror = () => {
+        state.mode = 'demo';
+        state.frames = buildDemoFrames();
+        state.frameDataUrls = state.frames.map(c => c.toDataURL('image/webp', 0.86));
+        modeBadge.textContent = '示范模式 · 36 帧';
+        renderCurrentFrame();
+      };
+      demoImg.src = './demo_cat_24.jpg';
+    }
+
     updatePlayBtn();
-    renderCurrentFrame();
+    loadDefaultCatDemo(false);
     requestAnimationFrame(tick);
   </script>
 </body>
