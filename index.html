@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ORBIT STUDIO · 新民独中 360° 创意展台生成器 (2027)</title>
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
   <style>
     :root, [data-theme="light"] {
       --bg-center: #ffffff;
@@ -189,6 +190,13 @@
       filter: drop-shadow(0 24px 28px rgba(0, 0, 0, 0.14));
     }
     #orbit-video { display: none; }
+    #model-3d {
+      display: none;
+      width: 100%; height: 100%;
+      --poster-color: transparent;
+      background: transparent;
+      pointer-events: auto;
+    }
 
     /* Orbit Base Ring */
     .orbit-ring-wrap {
@@ -286,7 +294,7 @@
     }
 
     .tabs {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px;
     }
     .tab-btn {
       padding: 10px 8px; border-radius: 12px; border: 1.5px solid var(--border);
@@ -396,7 +404,7 @@
       .bottom-left { bottom: 76px; left: 16px; }
       .ctl-btn span.lbl-hide { display: none; }
       .form-grid { grid-template-columns: 1fr; }
-      .tabs { grid-template-columns: 1fr; }
+      .tabs { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
@@ -440,6 +448,7 @@
       <div class="media-layer" id="media-layer">
         <canvas id="frame-canvas" width="600" height="720"></canvas>
         <video id="orbit-video" muted playsinline preload="auto"></video>
+        <model-viewer id="model-3d" camera-controls auto-rotate auto-rotate-delay="0" rotation-per-second="30deg" shadow-intensity="0.85" exposure="1.05" interaction-prompt="none"></model-viewer>
       </div>
     </div>
   </main>
@@ -508,11 +517,12 @@
         <input type="text" id="inp-sub" value="首席监工 · 2027 极客奶牛猫手办" placeholder="例如：Gemini 网格切帧作品 / 手机实拍 12 角度" />
       </div>
 
-      <!-- 3 Import Tabs -->
+      <!-- 4 Import Tabs -->
       <div class="tabs">
-        <button class="tab-btn active" data-tab="grid">🧩 AI 网格图切帧<br><small>Gemini 免费版推荐</small></button>
-        <button class="tab-btn" data-tab="multi">🖼️ 多张角度照片<br><small>手机实拍 / 多图</small></button>
-        <button class="tab-btn" data-tab="video">🎬 360° 环绕视频<br><small>MP4 丝滑进阶轨</small></button>
+        <button class="tab-btn active" data-tab="grid">🧩 AI 网格图<br><small>Gemini 4×3</small></button>
+        <button class="tab-btn" data-tab="multi">🖼️ 多张照片<br><small>手机实拍</small></button>
+        <button class="tab-btn" data-tab="video">🎬 环绕视频<br><small>MP4 帧驱</small></button>
+        <button class="tab-btn" data-tab="glb">🧊 真 3D 模型<br><small>.glb 全视角</small></button>
       </div>
 
       <!-- TAB 1: GRID SLICER -->
@@ -645,6 +655,36 @@
         </div>
       </div>
 
+      <!-- TAB 4: TRUE 3D GLB MODEL -->
+      <div class="tab-pane" id="pane-glb">
+        <div class="tip-box">
+          <strong>终极真 3D（零重影、全视角俯仰）：</strong>用免费网页 <b>Tripo3D / Meshy / Hugging Face（TRELLIS、混元 3D）</b> 把 1 张正面图 30 秒生成 <b>.glb</b> 模型，或去 <b>Poly Pizza / Kenney</b> 下载免费 <code>.glb</code> 拖进来即可全视角旋转！
+        </div>
+        <div class="dropzone" id="dz-glb">
+          <strong>点击选择或拖入 1 个真 3D 模型文件（.glb / .gltf）</strong>
+          <span id="glb-file-name">尚未选择文件</span>
+          <input type="file" id="file-glb" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" hidden />
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label>棚拍打光风格</label>
+            <select id="glb-exposure">
+              <option value="0.95">柔和自然光（0.95）</option>
+              <option value="1.1" selected>标准棚拍光（1.10 · 推荐）</option>
+              <option value="1.35">明亮高光（1.35）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>底部投影强度</label>
+            <select id="glb-shadow">
+              <option value="0">无投影（悬浮）</option>
+              <option value="0.85" selected>柔和投影（推荐）</option>
+              <option value="1.4">深邃展柜投影</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
       <div class="modal-footer">
         <button class="chip-btn" id="btn-restore-demo">🐾 恢复奶牛猫示范</button>
         <div style="display:flex; align-items:center; gap:10px;">
@@ -666,6 +706,10 @@
       videoDuration: 8,
       videoKey: 'none',
       videoTol: 48,
+      glbUrl: null,
+      glbFile: null,
+      glbExposure: 1.1,
+      glbShadow: 0.85,
       progress: 0,  // 0 .. 1
       playing: true,
       smoothBlend: false,
@@ -694,7 +738,8 @@
       pendingGridImg: null,
       excludedGridIndices: new Set(),
       pendingMultiFiles: [],
-      pendingVideoFile: null
+      pendingVideoFile: null,
+      pendingGlbFile: null
     };
 
     // ==================== ELEMENTS ====================
@@ -702,6 +747,7 @@
     const canvas = $('frame-canvas');
     const ctx = canvas.getContext('2d');
     const videoEl = $('orbit-video');
+    const modelEl = $('model-3d');
     const mediaLayer = $('media-layer');
     const stage = $('stage');
     const angleSlider = $('angle-slider');
@@ -1031,7 +1077,13 @@
 
       const viewName = deg < 45 || deg >= 315 ? '正面' : deg < 135 ? '右侧' : deg < 225 ? '背面' : '左侧';
 
-      if (state.mode === 'video') {
+      if (state.mode === 'glb') {
+        canvas.style.display = 'none';
+        videoEl.style.display = 'none';
+        modelEl.style.display = 'block';
+        angleFrameEl.textContent = `${viewName} · 3D 真模型`;
+      } else if (state.mode === 'video') {
+        modelEl.style.display = 'none';
         const useCanvasKey = state.videoKey !== 'none';
         canvas.style.display = useCanvasKey ? 'block' : 'none';
         videoEl.style.display = useCanvasKey ? 'none' : 'block';
@@ -1047,6 +1099,7 @@
         const curEst = Math.min(totalEst, Math.floor(p * totalEst) + 1);
         angleFrameEl.textContent = `${viewName} · ${curEst} / ${totalEst}`;
       } else {
+        modelEl.style.display = 'none';
         videoEl.style.display = 'none';
         canvas.style.display = 'block';
         const total = state.frames.length || 1;
@@ -1100,6 +1153,7 @@
 
     // ==================== INTERACTION (DRAG, ZOOM, KEYS) ====================
     stage.addEventListener('pointerdown', e => {
+      if (state.mode === 'glb') return;
       state.dragging = true;
       state.lastX = e.clientX;
       state.lastY = e.clientY;
@@ -1133,6 +1187,7 @@
     stage.addEventListener('pointercancel', endDrag);
 
     stage.addEventListener('wheel', e => {
+      if (state.mode === 'glb') return;
       e.preventDefault();
       const delta = e.deltaY < 0 ? 0.16 : -0.16;
       state.zoom = Math.max(0.75, Math.min(2.8, state.zoom + delta));
@@ -1144,6 +1199,10 @@
       state.playing = false;
       updatePlayBtn();
       state.progress = Number(e.target.value) / 360;
+      if (state.mode === 'glb') {
+        modelEl.removeAttribute('auto-rotate');
+        modelEl.cameraOrbit = `${Number(e.target.value)}deg 75deg auto`;
+      }
       renderCurrentFrame();
     });
 
@@ -1152,6 +1211,10 @@
       btnPlay.innerHTML = state.playing
         ? '⏸ <span class="lbl-hide">暂停旋转</span>'
         : '▶ <span class="lbl-hide">自动旋转</span>';
+      if (state.mode === 'glb') {
+        if (state.playing) modelEl.setAttribute('auto-rotate', '');
+        else modelEl.removeAttribute('auto-rotate');
+      }
     }
 
     btnPlay.addEventListener('click', () => {
@@ -1161,7 +1224,23 @@
 
     btnSpeed.addEventListener('click', () => {
       state.speedIdx = (state.speedIdx + 1) % state.speeds.length;
-      btnSpeed.textContent = `${state.speeds[state.speedIdx]}×`;
+      const spd = state.speeds[state.speedIdx];
+      btnSpeed.textContent = `${spd}×`;
+      modelEl.setAttribute('rotation-per-second', `${(30 * spd).toFixed(1)}deg`);
+    });
+
+    modelEl.addEventListener('camera-change', () => {
+      if (state.mode !== 'glb' || !modelEl.getCameraOrbit) return;
+      const orbit = modelEl.getCameraOrbit();
+      const deg = (((orbit.theta * 180 / Math.PI) % 360) + 360) % 360;
+      state.progress = deg / 360;
+      angleSlider.value = Math.round(deg) % 360;
+      angleSlider.style.background = `linear-gradient(90deg, var(--accent) ${(deg/360)*100}%, var(--border-strong) ${(deg/360)*100}%)`;
+      angleDegEl.textContent = `${deg.toFixed(1)}°`;
+      compassNeedle.style.transform = `rotate(${deg}deg)`;
+      const rad = state.progress * Math.PI * 2;
+      ringDot.setAttribute('cx', (230 + Math.sin(rad) * 205).toFixed(1));
+      ringDot.setAttribute('cy', (27 + Math.cos(rad) * 18).toFixed(1));
     });
 
     btnSmooth.addEventListener('click', () => {
@@ -1173,6 +1252,10 @@
 
     $('btn-closeup').addEventListener('click', () => {
       state.playing = false; updatePlayBtn();
+      if (state.mode === 'glb') {
+        modelEl.cameraOrbit = '0deg 78deg 65%';
+        return;
+      }
       state.progress = 0;
       state.zoom = 1.85; state.panX = 0; state.panY = 90;
       applyTransform(); renderCurrentFrame();
@@ -1180,6 +1263,10 @@
 
     $('btn-back').addEventListener('click', () => {
       state.playing = false; updatePlayBtn();
+      if (state.mode === 'glb') {
+        modelEl.cameraOrbit = '180deg 78deg 105%';
+        return;
+      }
       state.progress = 0.5;
       state.zoom = 1; state.panX = 0; state.panY = 0;
       applyTransform(); renderCurrentFrame();
@@ -1188,6 +1275,11 @@
     $('btn-reset').addEventListener('click', () => {
       state.progress = 0; state.zoom = 1; state.panX = 0; state.panY = 0;
       state.playing = true; updatePlayBtn();
+      if (state.mode === 'glb') {
+        modelEl.cameraOrbit = '0deg 75deg 105%';
+        modelEl.setAttribute('auto-rotate', '');
+        return;
+      }
       applyTransform(); renderCurrentFrame();
     });
 
@@ -1330,6 +1422,10 @@
     wireDropzone('dz-video', 'file-video', files => {
       state.pendingVideoFile = files[0];
       $('video-file-name').textContent = `已选：${files[0].name} (${(files[0].size / 1048576).toFixed(1)} MB)`;
+    });
+    wireDropzone('dz-glb', 'file-glb', files => {
+      state.pendingGlbFile = files[0];
+      $('glb-file-name').textContent = `已选：${files[0].name} (${(files[0].size / 1048576).toFixed(2)} MB)`;
     });
 
     function updateMetadataDisplay() {
@@ -1537,6 +1633,27 @@
           modalMask.classList.remove('open');
           renderCurrentFrame();
           showToast(`✅ 360° 环绕视频已就绪${state.videoKey !== 'none' ? '（已开启实时去背）' : ''}！`);
+
+        } else if (state.activeTab === 'glb') {
+          if (!state.pendingGlbFile) { status.textContent = '请先上传 1 个 .glb / .gltf 3D 模型！'; return; }
+          if (state.glbUrl) URL.revokeObjectURL(state.glbUrl);
+          state.glbFile = state.pendingGlbFile;
+          state.glbUrl = URL.createObjectURL(state.pendingGlbFile);
+          state.glbExposure = parseFloat($('glb-exposure').value);
+          state.glbShadow = parseFloat($('glb-shadow').value);
+          modelEl.src = state.glbUrl;
+          modelEl.setAttribute('exposure', String(state.glbExposure));
+          modelEl.setAttribute('shadow-intensity', String(state.glbShadow));
+          modelEl.cameraOrbit = '0deg 75deg 105%';
+          state.mode = 'glb';
+          state.progress = 0;
+          state.zoom = 1; state.panX = 0; state.panY = 0;
+          applyTransform(true);
+          updatePlayBtn();
+          modeBadge.textContent = `真 3D 模型 · GLB`;
+          modalMask.classList.remove('open');
+          renderCurrentFrame();
+          showToast('🧊 真 3D 模型已加载！可 360° 旋转与上下俯仰');
         }
         status.textContent = '';
       } catch (err) {
@@ -1566,9 +1683,22 @@
       const safeTitle = state.meta.title.replace(/[\\/:*?"<>|]/g, '_');
 
       let mediaPayload = '';
-      let modeFlag = state.mode === 'video' ? 'video' : 'frames';
+      let modeFlag = state.mode === 'glb' ? 'glb' : state.mode === 'video' ? 'video' : 'frames';
 
-      if (modeFlag === 'video') {
+      if (modeFlag === 'glb') {
+        if (!state.glbFile) { showToast('⚠️ 未找到 3D 模型文件'); return; }
+        if (state.glbFile.size > 15 * 1024 * 1024) {
+          showToast('⚠️ .glb 文件超过 15 MB，建议使用轻量模型再导出单文件');
+          return;
+        }
+        const b64 = await new Promise((res, rej) => {
+          const r = new FileReader();
+          r.onload = () => res(r.result);
+          r.onerror = rej;
+          r.readAsDataURL(state.glbFile);
+        });
+        mediaPayload = JSON.stringify({ mode: 'glb', glb: b64, exposure: state.glbExposure, shadow: state.glbShadow });
+      } else if (modeFlag === 'video') {
         if (!state.videoFile) { showToast('⚠️ 未找到视频文件'); return; }
         if (state.videoFile.size > 15 * 1024 * 1024) {
           showToast('⚠️ 视频超过 15 MB，建议先压缩后再导出单文件');
@@ -1603,6 +1733,7 @@
       return `<!DOCTYPE html>
 <html lang="zh-Hans"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>360° 互动展台作品</title>
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"><\/script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;font-family:"Microsoft YaHei","PingFang SC",sans-serif;color:#1c1917;background:radial-gradient(circle at 52% 46%,#fff 0%,#efe9de 100%);user-select:none}
@@ -1614,6 +1745,7 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:"Microsoft YaHei","
 .stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none}
 .stage:active{cursor:grabbing}
 .stage img,.stage video{max-width:min(74vw,540px);max-height:74vh;object-fit:contain;border-radius:14px;pointer-events:none;filter:drop-shadow(0 22px 26px rgba(0,0,0,.15))}
+.stage model-viewer{width:min(78vw,580px);height:74vh;--poster-color:transparent;background:transparent}
 .ctl{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;gap:8px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.88);border:1px solid rgba(0,0,0,.1);box-shadow:0 10px 28px rgba(0,0,0,.08);z-index:20}
 .ctl button{border:none;background:transparent;padding:7px 14px;border-radius:999px;font-weight:700;font-size:12.5px;cursor:pointer;color:#1c1917}
 .ctl button.on{background:#881337;color:#fff}
@@ -1622,7 +1754,7 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:"Microsoft YaHei","
 </style></head><body>
 <div class="top"><span>◎ ORBIT · 新民独中 2027 学生作品展台</span><span>↔ 左右拖动旋转 · 滚轮缩放</span></div>
 <div class="ed"><h1 id="t"></h1><p id="s"></p><div class="au" id="a"></div></div>
-<div class="stage" id="st"><img id="im" style="display:none"><video id="vd" muted playsinline style="display:none"></video></div>
+<div class="stage" id="st"><img id="im" style="display:none"><video id="vd" muted playsinline style="display:none"></video><model-viewer id="mv" style="display:none" camera-controls auto-rotate auto-rotate-delay="0" rotation-per-second="30deg" interaction-prompt="none"></model-viewer></div>
 <div class="deg" id="dg">0.0°</div>
 <div class="ctl"><button id="bp" class="on">⏸ 暂停</button><button id="bb">🔄 背面</button><button id="br">↺ 复位</button></div>
 <script>
@@ -1631,18 +1763,19 @@ document.title=META.title+' · 360° 作品展台';
 document.getElementById('t').textContent=META.title;
 document.getElementById('s').textContent=META.sub;
 document.getElementById('a').textContent='✨ '+META.author;
-const im=document.getElementById('im'),vd=document.getElementById('vd'),st=document.getElementById('st'),dg=document.getElementById('dg'),bp=document.getElementById('bp');
+const im=document.getElementById('im'),vd=document.getElementById('vd'),mv=document.getElementById('mv'),st=document.getElementById('st'),dg=document.getElementById('dg'),bp=document.getElementById('bp');
 let p=0,playing=true,drag=false,lx=0,zoom=1;
-if(DATA.mode==='video'){vd.style.display='block';vd.src=DATA.video;}else{im.style.display='block';}
-function draw(){const q=((p%1)+1)%1;dg.textContent=(q*360).toFixed(1)+'°';if(DATA.mode==='video'){const d=vd.duration||DATA.duration||5;if(Number.isFinite(d))vd.currentTime=q*d;}else{const i=Math.floor(q*DATA.frames.length)%DATA.frames.length;im.src=DATA.frames[i];}}
-function z(){const el=DATA.mode==='video'?vd:im;el.style.transform='scale('+zoom+')';}
-st.onpointerdown=e=>{drag=true;lx=e.clientX;st.setPointerCapture(e.pointerId)};
-st.onpointermove=e=>{if(!drag)return;p=((p+(e.clientX-lx)/400)%1+1)%1;lx=e.clientX;draw()};
+if(DATA.mode==='glb'){mv.style.display='block';mv.src=DATA.glb;mv.setAttribute('exposure',String(DATA.exposure||1.1));mv.setAttribute('shadow-intensity',String(DATA.shadow??0.85));dg.textContent='3D 全视角';}
+else if(DATA.mode==='video'){vd.style.display='block';vd.src=DATA.video;}else{im.style.display='block';}
+function draw(){if(DATA.mode==='glb')return;const q=((p%1)+1)%1;dg.textContent=(q*360).toFixed(1)+'°';if(DATA.mode==='video'){const d=vd.duration||DATA.duration||5;if(Number.isFinite(d))vd.currentTime=q*d;}else{const i=Math.floor(q*DATA.frames.length)%DATA.frames.length;im.src=DATA.frames[i];}}
+function z(){if(DATA.mode==='glb')return;const el=DATA.mode==='video'?vd:im;el.style.transform='scale('+zoom+')';}
+st.onpointerdown=e=>{if(DATA.mode==='glb')return;drag=true;lx=e.clientX;st.setPointerCapture(e.pointerId)};
+st.onpointermove=e=>{if(!drag||DATA.mode==='glb')return;p=((p+(e.clientX-lx)/400)%1+1)%1;lx=e.clientX;draw()};
 st.onpointerup=()=>{drag=false};
-st.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.75,Math.min(2.6,zoom+(e.deltaY<0?.15:-.15)));z()},{passive:false});
-bp.onclick=()=>{playing=!playing;bp.classList.toggle('on',playing);bp.textContent=playing?'⏸ 暂停':'▶ 自动旋转'};
-document.getElementById('bb').onclick=()=>{playing=false;bp.classList.remove('on');bp.textContent='▶ 自动旋转';p=.5;draw()};
-document.getElementById('br').onclick=()=>{p=0;zoom=1;z();playing=true;bp.classList.add('on');bp.textContent='⏸ 暂停';draw()};
+st.addEventListener('wheel',e=>{if(DATA.mode==='glb')return;e.preventDefault();zoom=Math.max(.75,Math.min(2.6,zoom+(e.deltaY<0?.15:-.15)));z()},{passive:false});
+bp.onclick=()=>{playing=!playing;bp.classList.toggle('on',playing);bp.textContent=playing?'⏸ 暂停':'▶ 自动旋转';if(DATA.mode==='glb'){if(playing)mv.setAttribute('auto-rotate','');else mv.removeAttribute('auto-rotate');}};
+document.getElementById('bb').onclick=()=>{playing=false;bp.classList.remove('on');bp.textContent='▶ 自动旋转';if(DATA.mode==='glb'){mv.removeAttribute('auto-rotate');mv.cameraOrbit='180deg 78deg 105%';return;}p=.5;draw()};
+document.getElementById('br').onclick=()=>{playing=true;bp.classList.add('on');bp.textContent='⏸ 暂停';if(DATA.mode==='glb'){mv.cameraOrbit='0deg 75deg 105%';mv.setAttribute('auto-rotate','');return;}p=0;zoom=1;z();draw()};
 let lt=performance.now();(function loop(t){const dt=Math.min(.1,(t-lt)/1000);lt=t;if(playing&&!drag){p=(p+dt/8.5)%1;draw();}requestAnimationFrame(loop)})(lt);
 draw();
 <\/script></body></html>`;
